@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>বিজয় রাইড ৩ডি — ১৬ই ডিসেম্বর স্পেশাল</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Inter:wght@600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #041f17;
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            color: #ffffff;
+            touch-action: manipulation;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Top HUD */
+        .hud-top {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 10;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .hud-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        .hud-card {
+            background: rgba(4, 31, 23, 0.78);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(16, 185, 129, 0.45);
+            border-radius: 14px;
+            padding: 6px 12px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+        .hud-label {
+            font-size: 0.68rem;
+            color: #a7f3d0;
+            letter-spacing: 0.4px;
+            line-height: 1.1;
+        }
+        .hud-value {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+        .hud-rank-pill {
+            background: linear-gradient(135deg, #006a4e, #047857);
+            border: 1.5px solid #fde047;
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #fef08a;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+        .icon-btn {
+            background: rgba(4, 31, 23, 0.85);
+            border: 1.5px solid rgba(253, 224, 71, 0.55);
+            color: #fef08a;
+            border-radius: 12px;
+            padding: 8px 11px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: transform 0.15s ease;
+        }
+        .icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Nitro & Blaster Bars */
+        .bars-wrap {
+            position: fixed;
+            top: 66px;
+            left: 12px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+            width: 170px;
+        }
+        .nitro-track {
+            width: 100%;
+            height: 9px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 999px;
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            overflow: hidden;
+        }
+        .nitro-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #0ea5e9, #38bdf8, #fde047);
+            border-radius: 999px;
+            transition: width 0.08s linear;
+        }
+        .ammo-row {
+            display: flex;
+            gap: 5px;
+        }
+        .ammo-pip {
+            flex: 1;
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(244, 42, 65, 0.45);
+            transition: background 0.15s ease, box-shadow 0.15s ease;
+        }
+        .ammo-pip.ready {
+            background: linear-gradient(90deg, #f42a41, #22c55e);
+            box-shadow: 0 0 8px rgba(244, 42, 65, 0.85);
+        }
+
+        /* Toast Banner */
+        #toast-banner {
+            position: fixed;
+            top: 106px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.95);
+            z-index: 15;
+            background: rgba(4, 31, 23, 0.9);
+            border: 1.5px solid #fde047;
+            border-radius: 999px;
+            padding: 6px 16px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #fde047;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Touch Controls */
+        .controls-bar {
+            position: fixed;
+            bottom: 16px;
+            left: 14px;
+            right: 14px;
+            z-index: 12;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+        .ctrl-cluster {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+        .ctrl-btn {
+            width: 62px;
+            height: 62px;
+            border-radius: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            background: rgba(4, 31, 23, 0.78);
+            backdrop-filter: blur(6px);
+            color: #ffffff;
+            font-size: 1.35rem;
+            font-weight: 800;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            transition: transform 0.1s ease;
+        }
+        .ctrl-btn:active {
+            transform: scale(0.91);
+        }
+        .ctrl-btn span {
+            font-size: 0.62rem;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+        .ctrl-btn.nitro {
+            border-color: #38bdf8;
+            background: linear-gradient(145deg, rgba(2, 132, 199, 0.85), rgba(4, 31, 23, 0.9));
+        }
+        .ctrl-btn.fire {
+            border-color: #f42a41;
+            background: linear-gradient(145deg, rgba(220, 38, 38, 0.9), rgba(0, 106, 78, 0.9));
+        }
+
+        /* Overlays & Modals */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            background: rgba(2, 20, 15, 0.84);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .overlay.hidden {
+            display: none !important;
+        }
+        .modal-panel {
+            width: 100%;
+            max-width: 460px;
+            background: linear-gradient(165deg, #063729 0%, #031c15 100%);
+            border: 2px solid #f42a41;
+            border-radius: 24px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+        }
+        .victory-badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #006a4e, #f42a41);
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(253, 224, 71, 0.6);
+        }
+        .hero-title {
+            font-size: 1.95rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #fef08a, #ffffff, #86efac);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+        .hero-sub {
+            font-size: 0.88rem;
+            color: #a7f3d0;
+            margin-bottom: 12px;
+        }
+        .champ-banner {
+            background: rgba(253, 224, 71, 0.14);
+            border: 1px solid rgba(253, 224, 71, 0.5);
+            border-radius: 12px;
+            padding: 7px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #fef08a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .name-input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1.5px solid #10b981;
+            background: rgba(2, 20, 15, 0.85);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .name-input:focus {
+            border-color: #fde047;
+        }
+        .garage-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .car-card {
+            background: rgba(4, 31, 23, 0.85);
+            border: 1.5px solid rgba(16, 185, 129, 0.35);
+            border-radius: 14px;
+            padding: 10px 6px;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .car-card.active {
+            border-color: #fde047;
+            background: rgba(6, 78, 59, 0.85);
+            transform: translateY(-2px);
+        }
+        .car-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            margin: 0 auto 6px;
+        }
+        .car-name {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+        .car-meta {
+            font-size: 0.7rem;
+            color: #fde047;
+            margin-top: 2px;
+        }
+        .cta-btn {
+            width: 100%;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(90deg, #006a4e, #f42a41);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(244, 42, 65, 0.4);
+            transition: transform 0.15s ease;
+        }
+        .cta-btn:active {
+            transform: scale(0.97);
+        }
+        .secondary-btn {
+            width: 100%;
+            margin-top: 8px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1.5px solid #fde047;
+            background: rgba(4, 31, 23, 0.85);
+            color: #fef08a;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .stat-box {
+            background: rgba(2, 20, 15, 0.75);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 12px;
+            padding: 8px 4px;
+        }
+        .rank-card {
+            background: linear-gradient(135deg, rgba(0, 106, 78, 0.65), rgba(244, 42, 65, 0.35));
+            border: 1.5px solid #fde047;
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 12px;
+        }
+        .lb-list {
+            max-height: 250px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 10px 0 14px;
+            text-align: left;
+        }
+        .lb-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(2, 20, 15, 0.8);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 12px;
+            padding: 8px 10px;
+        }
+        .lb-row.top1 {
+            border-color: #fde047;
+            background: rgba(253, 224, 71, 0.14);
+        }
+        .lb-row.me {
+            border-color: #38bdf8;
+        }
+        .lb-rank {
+            font-size: 1rem;
+            font-weight: 800;
+            min-width: 30px;
+            text-align: center;
+        }
+        .lb-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .lb-name {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .lb-title {
+            font-size: 0.7rem;
+            color: #a7f3d0;
+        }
+        .lb-score {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #fde047;
+        }
+    </style>
+</head>
+<body>
+    <!-- 3D Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Top HUD -->
+    <div class="hud-top">
+        <div class="hud-group">
+            <div class="hud-card">
+                <div class="hud-label">স্কোর (SCORE)</div>
+                <div class="hud-value" id="hud-score">0</div>
+            </div>
+            <div class="hud-card">
+                <div class="hud-label">কয়েন (COINS)</div>
+                <div class="hud-value" id="hud-coins">150</div>
+            </div>
+            <div class="hud-card">
+                <div class="hud-label">কম্বো</div>
+                <div class="hud-value" id="hud-combo" style="color:#fde047;">x1</div>
+            </div>
+        </div>
+        <div class="hud-group">
+            <div class="hud-rank-pill" id="hud-rank-pill">🌱 নবীন দেশপ্রেমিক</div>
+            <button id="open-lb-btn" class="icon-btn" type="button">🏆 র‍্যাংকিং</button>
+            <button id="sound-btn" class="icon-btn" type="button" aria-label="Sound Toggle">🔊</button>
+        </div>
+    </div>
+
+    <!-- Nitro & Blaster Gauges -->
+    <div class="bars-wrap">
+        <div class="nitro-track" title="বিজয় নাইট্রো">
+            <div class="nitro-fill" id="nitro-fill"></div>
+        </div>
+        <div class="ammo-row" title="বিজয় ব্লাস্টার অ্যামো">
+            <div class="ammo-pip ready"></div>
+            <div class="ammo-pip ready"></div>
+            <div class="ammo-pip ready"></div>
+            <div class="ammo-pip ready"></div>
+            <div class="ammo-pip ready"></div>
+        </div>
+    </div>
+
+    <!-- Floating Event Toast -->
+    <div id="toast-banner"></div>
+
+    <!-- Touch / On-Screen Controls -->
+    <div class="controls-bar">
+        <div class="ctrl-cluster">
+            <button id="btn-left" class="ctrl-btn" type="button">◀<span>বামে</span></button>
+            <button id="btn-right" class="ctrl-btn" type="button">▶<span>ডানে</span></button>
+        </div>
+        <div class="ctrl-cluster">
+            <button id="btn-nitro" class="ctrl-btn nitro" type="button">⚡<span>নাইট্রো</span></button>
+            <button id="btn-fire" class="ctrl-btn fire" type="button">🔥<span>ফায়ার</span></button>
+        </div>
+    </div>
+
+    <!-- Start Menu Overlay -->
+    <div id="start-overlay" class="overlay">
+        <div class="modal-panel">
+            <div class="victory-badge">🇧🇩 ১৬ই ডিসেম্বর — মহান বিজয় দিবস স্পেশাল</div>
+            <h1 class="hero-title">বিজয় রাইড ৩ডি</h1>
+            <p class="hero-sub">লাল-সবুজের পতাকা উড়িয়ে বিজয়ের মহাসড়কে এগিয়ে চলুন!</p>
+
+            <div class="champ-banner" id="champ-banner">
+                <span>👑 বর্তমান সেরা:</span>
+                <span>আপনিই হতে পারেন প্রথম চ্যাম্পিয়ন!</span>
+            </div>
+
+            <input
+                type="text"
+                id="player-name-input"
+                class="name-input"
+                maxlength="20"
+                placeholder="আপনার নাম লিখুন (যেমন: রাকিব হাসান)"
+            />
+
+            <div class="garage-grid" id="garage-grid"></div>
+
+            <button id="start-btn" class="cta-btn" type="button">🏁 বিজয় যাত্রা শুরু করুন</button>
+            <button id="menu-lb-btn" class="secondary-btn" type="button">🏆 লিডারবোর্ড</button>
+            <p style="font-size:0.72rem; color:#a7f3d0; margin-top:10px;">
+                কন্ট্রোল: ◀/▶ বা A/D লেন বদল • Space/W নাইট্রো • F/Enter বা 🔥 ফায়ার
+            </p>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay hidden">
+        <div class="modal-panel">
+            <div class="victory-badge">🇧🇩 বিজয় অভিযানের ফলাফল</div>
+            <h2 class="hero-title" style="font-size:1.75rem;">অভিযান সম্পন্ন!</h2>
+            <div id="go-new-record" class="hidden" style="color:#fde047; font-weight:700; font-size:0.88rem; margin-bottom:8px;"></div>
+
+            <div class="rank-card">
+                <div style="font-size:0.72rem; color:#fef08a;">আপনার বাংলাদেশপন্থী পদবি</div>
+                <div id="go-rank-title" style="font-size:1.15rem; font-weight:800; color:#ffffff;">🌱 নবীন দেশপ্রেমিক</div>
+                <div id="go-rank-sub" style="font-size:0.76rem; color:#a7f3d0;">১৬ই ডিসেম্বরের শুভেচ্ছা</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="hud-label">মোট স্কোর</div>
+                    <div class="hud-value" id="go-score">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="hud-label">সর্বোচ্চ স্কোর</div>
+                    <div class="hud-value" id="go-best" style="color:#fde047;">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="hud-label">অর্জিত কয়েন</div>
+                    <div class="hud-value" id="go-coins" style="color:#86efac;">+0</div>
+                </div>
+            </div>
+
+            <button id="restart-btn" class="cta-btn" type="button">🔄 আবার খেলুন</button>
+            <button id="go-lb-btn" class="secondary-btn" type="button">🏆 র‍্যাংকিং</button>
+        </div>
+    </div>
+
+    <!-- Global Victory Leaderboard Modal -->
+    <div id="leaderboard-overlay" class="overlay hidden">
+        <div class="modal-panel">
+            <div class="victory-badge">🇧🇩 দেশব্যাপী বিজয় লিডারবোর্ড (LIVE RANKING)</div>
+            <h2 class="hero-title" style="font-size:1.65rem;">সেরা দেশপ্রেমিক রেসার</h2>
+            <p class="hero-sub" style="margin-bottom:6px;">যেকোনো ডিভাইস থেকে সর্বোচ্চ স্কোর গড়ে শীর্ষে উঠুন!</p>
+            <div id="lb-your-id" style="font-size:0.7rem; color:#a7f3d0; margin-bottom:6px; word-break:break-all;"></div>
+
+            <div class="lb-list" id="lb-list">
+                <div style="text-align:center; color:#a7f3d0; padding:16px;">তালিকা লোড হচ্ছে...</div>
+            </div>
+
+            <button id="close-lb-btn" class="cta-btn" type="button">বন্ধ করুন (CLOSE)</button>
+        </div>
+    </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+function runBijoyRideGame() {
+    if (window.__bijoyRideBooted) return;
+    if (typeof window.THREE === 'undefined') {
+        setTimeout(runBijoyRideGame, 60);
+        return;
+    }
+    window.__bijoyRideBooted = true;
+    const THREE = window.THREE;
+
+    // --- Tougher Bangladesh-Ponthi Patriotic Rating Tiers ---
+    function getPatrioticRank(pts) {
+        if (pts >= 50000) return { title: '👑 বীরশ্রেষ্ঠ পদকপ্রাপ্ত মহাবীর', badge: 'সর্বোচ্চ দেশপ্রেমিক সম্মাননা' };
+        if (pts >= 30000) return { title: '🎖️ অজেয় মুক্তিযোদ্ধা কমান্ডার', badge: 'অদম্য বিজয়ী নেতৃত্ব' };
+        if (pts >= 18000) return { title: '🇧🇩 লাল-সবুজের অতন্দ্র প্রহরী', badge: 'খাঁটি বাংলাদেশপন্থী বীর' };
+        if (pts >= 9000) return { title: '🔥 অদম্য বাংলার অগ্নিযোদ্ধা', badge: 'দুর্দান্ত দেশপ্রেমের পরিচয়' };
+        if (pts >= 3500) return { title: '⭐ গর্বিত বাংলাদেশপন্থী সৈনিক', badge: 'বিজয়ের পথে এগিয়ে চলেছেন' };
+        return { title: '🌱 নবীন দেশপ্রেমিক', badge: '১৬ই ডিসেম্বরের শুভেচ্ছা' };
+    }
+
+    // --- Safe Storage Helper (Persists scores & leaderboard even if cloud is offline) ---
+    const STORAGE_KEY = 'bijoy_ride_3d_save_v2';
+    const LB_STORAGE_KEY = 'bijoy_ride_3d_lb_v2';
+
+    function safeReadJSON(key, fallback) {
+        try {
+            const raw = window.localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+            return fallback;
+        }
+    }
+
+    function safeWriteJSON(key, value) {
+        try {
+            window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+    }
+
+    let saveData = Object.assign({
+        highScore: 0,
+        totalCoins: 150,
+        unlockedCars: ['lal_sobuj'],
+        selectedCar: 'lal_sobuj',
+        playerName: '',
+        localUid: 'racer_' + Math.random().toString(36).slice(2, 10)
+    }, safeReadJSON(STORAGE_KEY, {}));
+
+    function persistSaveData() {
+        safeWriteJSON(STORAGE_KEY, saveData);
+    }
+
+    // --- Cross-Device + Local Persistent Leaderboard ---
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let leaderboardEntries = safeReadJSON(LB_STORAGE_KEY, []);
+    let leaderboardUnsub = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'bijoy-ride-3d-bd';
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function getActiveUid() {
+        return currentUser ? currentUser.uid : saveData.localUid;
+    }
+
+    function upsertLocalLeaderboard(uid, name, scoreVal, rankTitle) {
+        const idx = leaderboardEntries.findIndex((e) => e.uid === uid);
+        if (idx >= 0) {
+            if (scoreVal >= leaderboardEntries[idx].score) {
+                leaderboardEntries[idx] = {
+                    ...leaderboardEntries[idx],
+                    name,
+                    score: scoreVal,
+                    rankTitle,
+                    updatedAt: Date.now()
+                };
+            } else {
+                leaderboardEntries[idx].name = name;
+            }
+        } else {
+            leaderboardEntries.push({
+                uid,
+                name,
+                score: scoreVal,
+                rankTitle,
+                updatedAt: Date.now()
+            });
+        }
+        leaderboardEntries.sort((a, b) => b.score - a.score);
+        safeWriteJSON(LB_STORAGE_KEY, leaderboardEntries.slice(0, 30));
+        renderLeaderboardUI();
+    }
+
+    function renderLeaderboardUI() {
+        const lbList = document.getElementById('lb-list');
+        const champBanner = document.getElementById('champ-banner');
+        const lbYourId = document.getElementById('lb-your-id');
+        if (!lbList) return;
+
+        const activeUid = getActiveUid();
+        if (lbYourId) {
+            lbYourId.textContent = `আপনার আইডি: ${activeUid}`;
+        }
+
+        if (!leaderboardEntries.length) {
+            lbList.innerHTML = `<div style="text-align:center; color:#a7f3d0; padding:16px;">এখনো কোনো স্কোর জমা হয়নি। প্রথম সর্বোচ্চ স্কোর গড়ুন!</div>`;
+            if (champBanner) {
+                champBanner.innerHTML = `<span>👑 বর্তমান সেরা:</span> <span>আপনিই হতে পারেন প্রথম চ্যাম্পিয়ন!</span>`;
+            }
+            return;
+        }
+
+        const top = leaderboardEntries[0];
+        if (champBanner && top) {
+            champBanner.innerHTML = `<span>👑 #1 ${escapeHtml(top.name)}</span> <span style="color:#fde047;">${Number(top.score).toLocaleString()} PTS</span>`;
+        }
+
+        lbList.innerHTML = '';
+        leaderboardEntries.slice(0, 20).forEach((entry, idx) => {
+            const rankNum = idx + 1;
+            const medal = rankNum === 1 ? '👑' : rankNum === 2 ? '🥈' : rankNum === 3 ? '🥉' : `#${rankNum}`;
+            const rankInfo = getPatrioticRank(entry.score || 0);
+            const isMe = entry.uid === activeUid || (currentUser && entry.uid === currentUser.uid);
+            const row = document.createElement('div');
+            row.className = 'lb-row' + (rankNum === 1 ? ' top1' : '') + (isMe ? ' me' : '');
+            row.innerHTML = `
+                <div class="lb-rank">${medal}</div>
+                <div class="lb-info">
+                    <div class="lb-name">${escapeHtml(entry.name || 'অজানা দেশপ্রেমিক')} ${isMe ? '(আপনি)' : ''}</div>
+                    <div class="lb-title">${escapeHtml(entry.rankTitle || rankInfo.title)}</div>
+                </div>
+                <div class="lb-score">${Number(entry.score || 0).toLocaleString()}</div>
+            `;
+            lbList.appendChild(row);
+        });
+    }
+
+    function subscribeLeaderboard() {
+        if (!db || leaderboardUnsub) return;
+        try {
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+            leaderboardUnsub = onSnapshot(colRef, (snapshot) => {
+                const mergedMap = new Map();
+                leaderboardEntries.forEach((item) => {
+                    if (item && item.uid) mergedMap.set(item.uid, item);
+                });
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    if (data && typeof data.score === 'number') {
+                        const uid = data.uid || docSnap.id;
+                        const existing = mergedMap.get(uid);
+                        if (!existing || data.score >= existing.score) {
+                            mergedMap.set(uid, { uid, ...data });
+                        }
+                    }
+                });
+                leaderboardEntries = Array.from(mergedMap.values()).sort((a, b) => b.score - a.score);
+                safeWriteJSON(LB_STORAGE_KEY, leaderboardEntries.slice(0, 30));
+                renderLeaderboardUI();
+            }, (err) => {
+                console.warn('Leaderboard snapshot error:', err);
+            });
+        } catch (e) {
+            console.warn('Leaderboard subscribe failed:', e);
+        }
+    }
+
+    async function initCloudLeaderboard() {
+        renderLeaderboardUI();
+        try {
+            if (typeof __firebase_config === 'undefined') return;
+            const firebaseConfig = JSON.parse(__firebase_config);
+            const app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user) {
+                    subscribeLeaderboard();
+                    if (saveData.highScore > 0) {
+                        const rankObj = getPatrioticRank(saveData.highScore);
+                        const cleanName = (saveData.playerName || 'বীর বাঙালি').slice(0, 20);
+                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'leaderboard', user.uid), {
+                            uid: user.uid,
+                            name: cleanName,
+                            score: saveData.highScore,
+                            rankTitle: rankObj.title,
+                            updatedAt: Date.now()
+                        }, { merge: true }).catch(() => {});
+                    }
+                }
+                renderLeaderboardUI();
+            });
+        } catch (err) {
+            console.warn('Firebase init skipped:', err);
+        }
+    }
+
+    async function submitLeaderboardScore(finalPts) {
+        const nameInput = document.getElementById('player-name-input');
+        const rawName = (nameInput ? nameInput.value : saveData.playerName || '').trim();
+        const cleanName = rawName.slice(0, 20) || 'বীর বাঙালি';
+        saveData.playerName = cleanName;
+        persistSaveData();
+
+        const prevTopScore = leaderboardEntries.length > 0 ? leaderboardEntries[0].score : 0;
+        const brokeGlobalRecord = finalPts > 0 && finalPts > prevTopScore;
+
+        if (finalPts <= 0) return false;
+
+        const uid = getActiveUid();
+        const existingMe = leaderboardEntries.find((e) => e.uid === uid);
+        const bestForUser = existingMe ? Math.max(existingMe.score, finalPts) : finalPts;
+        const rankObj = getPatrioticRank(bestForUser);
+
+        // Immediately save locally so it always shows up
+        upsertLocalLeaderboard(uid, cleanName, bestForUser, rankObj.title);
+
+        if (db && currentUser) {
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'leaderboard', currentUser.uid);
+                await setDoc(docRef, {
+                    uid: currentUser.uid,
+                    name: cleanName,
+                    score: bestForUser,
+                    rankTitle: rankObj.title,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {
+                console.warn('Cloud score submit failed:', e);
+            }
+        }
+        return brokeGlobalRecord;
+    }
+
+    // --- Procedural Web Audio Synthesizer ---
+    class SoundEngine {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+        }
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        }
+        toggleMute() {
+            this.muted = !this.muted;
+            return this.muted;
+        }
+        playTone(freq, type, duration, vol = 0.14, slideFreq = null) {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), now + duration);
+                }
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            } catch (e) {}
+        }
+        playCoin() {
+            this.playTone(987.77, 'sine', 0.08, 0.14);
+            setTimeout(() => this.playTone(1318.51, 'sine', 0.16, 0.14), 55);
+        }
+        playNearMiss() {
+            this.playTone(340, 'triangle', 0.14, 0.18, 720);
+        }
+        playShield() {
+            this.playTone(440, 'sine', 0.14, 0.16, 880);
+            setTimeout(() => this.playTone(660, 'triangle', 0.2, 0.16, 1100), 90);
+        }
+        playFire() {
+            this.playTone(920, 'sawtooth', 0.12, 0.16, 210);
+            this.playTone(1380, 'sine', 0.09, 0.12, 420);
+        }
+        playBlastHit() {
+            this.playTone(180, 'sawtooth', 0.28, 0.24, 38);
+            this.playTone(520, 'triangle', 0.18, 0.16, 110);
+        }
+        playCrash() {
+            this.playTone(130, 'sawtooth', 0.45, 0.26, 28);
+            this.playTone(85, 'square', 0.38, 0.22, 22);
+        }
+        playVictoryFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, idx) => {
+                setTimeout(() => this.playTone(n, 'triangle', 0.22, 0.14), idx * 110);
+            });
+        }
+    }
+    const sfx = new SoundEngine();
+
+    // --- Car Catalog ---
+    const CARS = [
+        {
+            id: 'lal_sobuj',
+            name: 'লাল-সবুজ রেসার',
+            cost: 0,
+            bodyColor: 0x006a4e,
+            accentColor: 0xf42a41,
+            glowColor: '#ef4444',
+            handling: 1.0,
+            topSpeedMult: 1.0
+        },
+        {
+            id: 'bijoy_express',
+            name: 'বিজয় এক্সপ্রেস',
+            cost: 250,
+            bodyColor: 0xdc2626,
+            accentColor: 0x16a34a,
+            glowColor: '#22c55e',
+            handling: 1.12,
+            topSpeedMult: 1.07
+        },
+        {
+            id: 'shonar_bangla',
+            name: 'সোনার বাংলা জিটি',
+            cost: 600,
+            bodyColor: 0xeab308,
+            accentColor: 0x006a4e,
+            glowColor: '#facc15',
+            handling: 1.22,
+            topSpeedMult: 1.14
+        }
+    ];
+
+    // --- Three.js Scene Setup ---
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x041f17);
+    scene.fog = new THREE.FogExp2(0x062c22, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 320);
+    camera.position.set(0, 4.4, 9.2);
+    camera.lookAt(0, 1.2, -16);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    container.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xa7f3d0, 0x052e16, 1.05);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfef08a, 0.95);
+    dirLight.position.set(14, 28, 12);
+    scene.add(dirLight);
+
+    // --- Flag Canvas Textures ---
+    function createFlagTexture(type) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 160;
+        canvas.height = 96;
+        const ctx = canvas.getContext('2d');
+        if (type === 'bd') {
+            ctx.fillStyle = '#006a4e';
+            ctx.fillRect(0, 0, 160, 96);
+            ctx.fillStyle = '#f42a41';
+            ctx.beginPath();
+            ctx.arc(72, 48, 30, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = '#ff9933';
+            ctx.fillRect(0, 0, 160, 32);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 32, 160, 32);
+            ctx.fillStyle = '#138808';
+            ctx.fillRect(0, 64, 160, 32);
+            ctx.strokeStyle = '#000080';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(80, 48, 12, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        return new THREE.CanvasTexture(canvas);
+    }
+
+    const bdFlagTex = createFlagTexture('bd');
+    const inFlagTex = createFlagTexture('in');
+
+    // --- 3D Character Builders ---
+    function createMuktiBahiniFigure() {
+        const group = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.6 });
+        const khakiMat = new THREE.MeshStandardMaterial({ color: 0x4d5d32, roughness: 0.75 });
+        const redScarfMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.5, 0.24), khakiMat);
+        torso.position.y = 0.25;
+        group.add(torso);
+
+        const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 16), redScarfMat);
+        scarf.rotation.x = Math.PI / 2;
+        scarf.position.y = 0.49;
+        group.add(scarf);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), skinMat);
+        head.position.y = 0.64;
+        group.add(head);
+
+        const headband = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.05, 14), redScarfMat);
+        headband.position.y = 0.68;
+        group.add(headband);
+
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.02, 0.02, 1.05, 8),
+            new THREE.MeshStandardMaterial({ color: 0xfef08a, metalness: 0.6 })
+        );
+        pole.position.set(0.22, 0.55, 0);
+        group.add(pole);
+
+        const flagMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.62, 0.38),
+            new THREE.MeshStandardMaterial({ map: bdFlagTex, side: THREE.DoubleSide })
+        );
+        flagMesh.position.set(0.53, 0.86, 0);
+        group.add(flagMesh);
+
+        group.userData.flagMesh = flagMesh;
+        return group;
+    }
+
+    function createIndianOfficerFigure() {
+        const group = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xc88a4b, roughness: 0.6 });
+        const uniformMat = new THREE.MeshStandardMaterial({ color: 0x3b4d2b, roughness: 0.7 });
+        const capMat = new THREE.MeshStandardMaterial({ color: 0x26331b, roughness: 0.6 });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.54, 0.25), uniformMat);
+        torso.position.y = 0.27;
+        group.add(torso);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 12), skinMat);
+        head.position.y = 0.68;
+        group.add(head);
+
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.09, 14), capMat);
+        cap.position.y = 0.79;
+        group.add(cap);
+
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.02, 0.02, 1.0, 8),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6 })
+        );
+        pole.position.set(-0.24, 0.52, 0);
+        group.add(pole);
+
+        const flagMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.6, 0.36),
+            new THREE.MeshStandardMaterial({ map: inFlagTex, side: THREE.DoubleSide })
+        );
+        flagMesh.position.set(-0.54, 0.82, 0);
+        group.add(flagMesh);
+
+        group.scale.set(1.48, 1.48, 1.48);
+        group.userData.flagMesh = flagMesh;
+        return group;
+    }
+
+    function createSareeWomanFigure() {
+        const group = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xd4955a, roughness: 0.55 });
+        const sareeMat = new THREE.MeshStandardMaterial({ color: 0xff8c1a, roughness: 0.65 });
+        const palluMat = new THREE.MeshStandardMaterial({ color: 0x138808, roughness: 0.6 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.62, 14), sareeMat);
+        skirt.position.y = 0.31;
+        group.add(skirt);
+
+        const pallu = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.22), palluMat);
+        pallu.position.y = 0.66;
+        pallu.rotation.z = 0.14;
+        group.add(pallu);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), skinMat);
+        head.position.y = 0.94;
+        group.add(head);
+
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), hairMat);
+        bun.position.set(0, 0.95, 0.12);
+        group.add(bun);
+
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.02, 0.02, 1.05, 8),
+            new THREE.MeshStandardMaterial({ color: 0xfef08a, metalness: 0.5 })
+        );
+        pole.position.set(0.24, 0.65, 0);
+        group.add(pole);
+
+        const flagMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.62, 0.38),
+            new THREE.MeshStandardMaterial({ map: inFlagTex, side: THREE.DoubleSide })
+        );
+        flagMesh.position.set(0.55, 0.98, 0);
+        group.add(flagMesh);
+
+        group.scale.set(1.42, 1.42, 1.42);
+        group.userData.flagMesh = flagMesh;
+        return group;
+    }
+
+    // --- Victory Sun & Jatiyo Smriti Soudho ---
+    const victorySun = new THREE.Mesh(
+        new THREE.CircleGeometry(30, 48),
+        new THREE.MeshBasicMaterial({ color: 0xf42a41, fog: false })
+    );
+    victorySun.position.set(0, 24, -185);
+    scene.add(victorySun);
+
+    const monumentGroup = new THREE.Group();
+    const spireMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        emissive: 0x065f46,
+        emissiveIntensity: 0.35,
+        roughness: 0.4
+    });
+    const spireHeights = [26, 22, 18, 14, 10, 7, 4.5];
+    const spireWidths = [5, 9, 13, 17, 21, 25, 29];
+    spireHeights.forEach((h, idx) => {
+        const shape = new THREE.Shape();
+        const w = spireWidths[idx];
+        shape.moveTo(-w / 2, 0);
+        shape.lineTo(0, h);
+        shape.lineTo(w / 2, 0);
+        shape.closePath();
+        const extrude = new THREE.ExtrudeGeometry(shape, { depth: 0.5, bevelEnabled: false });
+        const spire = new THREE.Mesh(extrude, spireMat);
+        spire.position.set(0, 0, -idx * 1.1);
+        monumentGroup.add(spire);
+    });
+    monumentGroup.position.set(0, 0.2, -168);
+    scene.add(monumentGroup);
+
+    // --- Highway & Scenery ---
+    const LANES = [-4.2, -1.4, 1.4, 4.2];
+    const ROAD_WIDTH = 12.4;
+    const SEGMENT_LEN = 12;
+    const NUM_SEGMENTS = 22;
+
+    const groundPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(360, 360),
+        new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.95 })
+    );
+    groundPlane.rotation.x = -Math.PI / 2;
+    groundPlane.position.y = -0.05;
+    scene.add(groundPlane);
+
+    const roadSegments = [];
+    const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const curbRedMat = new THREE.MeshStandardMaterial({ color: 0xf42a41 });
+    const curbGreenMat = new THREE.MeshStandardMaterial({ color: 0x006a4e });
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x451a03 });
+    const foliageMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
+
+    for (let i = 0; i < NUM_SEGMENTS; i++) {
+        const seg = new THREE.Group();
+        seg.position.z = -i * SEGMENT_LEN + 12;
+
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH, SEGMENT_LEN), asphaltMat);
+        road.rotation.x = -Math.PI / 2;
+        seg.add(road);
+
+        [-2.8, 0, 2.8].forEach((lx) => {
+            const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 5.2), lineMat);
+            dash.rotation.x = -Math.PI / 2;
+            dash.position.set(lx, 0.02, 0);
+            seg.add(dash);
+        });
+
+        const cMat = i % 2 === 0 ? curbRedMat : curbGreenMat;
+        const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.35, SEGMENT_LEN), cMat);
+        leftCurb.position.set(-ROAD_WIDTH / 2 - 0.35, 0.17, 0);
+        seg.add(leftCurb);
+
+        const rightCurb = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.35, SEGMENT_LEN), cMat);
+        rightCurb.position.set(ROAD_WIDTH / 2 + 0.35, 0.17, 0);
+        seg.add(rightCurb);
+
+        [-9.5, 9.5].forEach((tx, sideIdx) => {
+            if ((i + sideIdx) % 2 === 0) {
+                const tree = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 2.6, 8), trunkMat);
+                trunk.position.y = 1.3;
+                const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65, 1), foliageMat);
+                crown.position.y = 3.2;
+                tree.add(trunk, crown);
+                tree.position.set(tx, 0, 0);
+                seg.add(tree);
+            } else {
+                const flagPost = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.06, 0.06, 4.2, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xfef08a })
+                );
+                flagPost.position.set(tx * 0.78, 2.1, 0);
+                const banner = new THREE.Mesh(
+                    new THREE.PlaneGeometry(1.4, 0.85),
+                    new THREE.MeshStandardMaterial({ map: bdFlagTex, side: THREE.DoubleSide })
+                );
+                banner.position.set(tx * 0.78 + (tx < 0 ? 0.7 : -0.7), 3.7, 0);
+                seg.add(flagPost, banner);
+            }
+        });
+
+        scene.add(seg);
+        roadSegments.push(seg);
+    }
+
+    // --- Player Car Builder ---
+    const playerGroup = new THREE.Group();
+    scene.add(playerGroup);
+    let playerShieldMesh = null;
+    let playerLeftFlame = null;
+    let playerRightFlame = null;
+    let playerRider = null;
+    const playerWheels = [];
+
+    function buildPlayerCar(spec) {
+        while (playerGroup.children.length > 0) {
+            playerGroup.remove(playerGroup.children[0]);
+        }
+        playerWheels.length = 0;
+
+        const bodyMat = new THREE.MeshStandardMaterial({
+            color: spec.bodyColor,
+            metalness: 0.45,
+            roughness: 0.3
+        });
+        const accentMat = new THREE.MeshStandardMaterial({
+            color: spec.accentColor,
+            emissive: spec.accentColor,
+            emissiveIntensity: 0.25,
+            roughness: 0.35
+        });
+        const glassMat = new THREE.MeshStandardMaterial({
+            color: 0x0f172a,
+            metalness: 0.85,
+            roughness: 0.15
+        });
+
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.68, 4.1), bodyMat);
+        chassis.position.y = 0.64;
+        playerGroup.add(chassis);
+
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.71, 4.14), accentMat);
+        stripe.position.y = 0.64;
+        playerGroup.add(stripe);
+
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.56, 2.05), glassMat);
+        cabin.position.set(0, 1.18, -0.15);
+        playerGroup.add(cabin);
+
+        playerRider = createMuktiBahiniFigure();
+        playerRider.position.set(-0.2, 1.46, 0.1);
+        playerGroup.add(playerRider);
+
+        const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+        const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        [-0.65, 0.65].forEach((hx) => {
+            const hl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), headMat);
+            hl.position.set(hx, 0.65, -2.06);
+            playerGroup.add(hl);
+
+            const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), tailMat);
+            tl.position.set(hx, 0.68, 2.06);
+            playerGroup.add(tl);
+        });
+
+        const flameGeo = new THREE.ConeGeometry(0.18, 1.1, 10);
+        flameGeo.rotateX(Math.PI / 2);
+        const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
+        playerLeftFlame = new THREE.Mesh(flameGeo, flameMat);
+        playerLeftFlame.position.set(-0.48, 0.52, 2.55);
+        playerLeftFlame.visible = false;
+        playerGroup.add(playerLeftFlame);
+
+        playerRightFlame = new THREE.Mesh(flameGeo, flameMat);
+        playerRightFlame.position.set(0.48, 0.52, 2.55);
+        playerRightFlame.visible = false;
+        playerGroup.add(playerRightFlame);
+
+        const wheelGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 16);
+        wheelGeo.rotateZ(Math.PI / 2);
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
+        const wheelPositions = [
+            [-0.98, 0.4, -1.3],
+            [0.98, 0.4, -1.3],
+            [-0.98, 0.4, 1.3],
+            [0.98, 0.4, 1.3]
+        ];
+        wheelPositions.forEach(([wx, wy, wz]) => {
+            const w = new THREE.Mesh(wheelGeo, wheelMat);
+            w.position.set(wx, wy, wz);
+            playerGroup.add(w);
+            playerWheels.push(w);
+        });
+
+        playerShieldMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(2.55, 24, 18),
+            new THREE.MeshBasicMaterial({
+                color: 0x10b981,
+                transparent: true,
+                opacity: 0.28,
+                wireframe: true
+            })
+        );
+        playerShieldMesh.position.y = 1.0;
+        playerShieldMesh.visible = false;
+        playerGroup.add(playerShieldMesh);
+    }
+
+    // --- Game State & Entities ---
+    let state = 'MENU';
+    let score = 0;
+    let runCoins = 0;
+    let combo = 1;
+    let comboTimer = 0;
+    let nitroEnergy = 100;
+    let shieldTimer = 0;
+    let blasterAmmo = 5;
+    const MAX_AMMO = 5;
+    let ammoRechargeTimer = 0;
+    let baseSpeed = 42;
+    let currentSpeed = 24;
+    let playerLaneIndex = 1;
+    let playerX = LANES[1];
+    let screenShake = 0;
+    let spawnTimer = 0;
+    let pickupTimer = 0;
+
+    const trafficList = [];
+    const pickupList = [];
+    const projectileList = [];
+    const particleList = [];
+
+    // --- Traffic Factory ---
+    function createTrafficVehicle(type) {
+        const group = new THREE.Group();
+        const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14);
+        wheelGeo.rotateZ(Math.PI / 2);
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+
+        if (type === 'military_target') {
+            const saffronMat = new THREE.MeshStandardMaterial({
+                color: 0xff9933,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.22,
+                roughness: 0.4
+            });
+            const whiteMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                emissive: 0xe2e8f0,
+                emissiveIntensity: 0.15,
+                roughness: 0.35
+            });
+            const greenMat = new THREE.MeshStandardMaterial({
+                color: 0x138808,
+                emissive: 0x15803d,
+                emissiveIntensity: 0.22,
+                roughness: 0.4
+            });
+
+            // Distinct three-tier horizontal Tricolour hull (Green bottom, White middle, Saffron top)
+            const lowerHull = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.34, 4.8), greenMat);
+            lowerHull.position.y = 0.56;
+            group.add(lowerHull);
+
+            const midHull = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.34, 4.82), whiteMat);
+            midHull.position.y = 0.90;
+            group.add(midHull);
+
+            const topHull = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.34, 4.8), saffronMat);
+            topHull.position.y = 1.24;
+            group.add(topHull);
+
+            const frontCab = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.72, 1.45), saffronMat);
+            frontCab.position.set(0, 1.72, -1.4);
+            group.add(frontCab);
+
+            // Large rooftop Tricolour banner for clear visibility from afar
+            const roofPole = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.035, 0.035, 1.45, 8),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a })
+            );
+            roofPole.position.set(0, 2.35, -1.35);
+            group.add(roofPole);
+
+            const bigFlag = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.25, 0.76),
+                new THREE.MeshStandardMaterial({ map: inFlagTex, side: THREE.DoubleSide })
+            );
+            bigFlag.position.set(0.62, 2.72, -1.35);
+            group.add(bigFlag);
+
+            const officer = createIndianOfficerFigure();
+            officer.position.set(-0.48, 1.41, 0.15);
+            group.add(officer);
+
+            const sareeWoman = createSareeWomanFigure();
+            sareeWoman.position.set(0.45, 1.41, 0.95);
+            group.add(sareeWoman);
+
+            [[-1.12, 0.44, -1.55], [1.12, 0.44, -1.55], [-1.12, 0.44, 1.55], [1.12, 0.44, 1.55]].forEach(([x, y, z]) => {
+                const w = new THREE.Mesh(wheelGeo, wheelMat);
+                w.position.set(x, y, z);
+                group.add(w);
+            });
+
+            group.userData = {
+                type: 'military_target',
+                halfW: 1.15,
+                halfL: 2.45,
+                speedOffset: 15,
+                nearMissed: false,
+                riders: [officer, sareeWoman, { userData: { flagMesh: bigFlag } }]
+            };
+        } else if (type === 'bd_truck') {
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(2.1, 1.45, 4.6),
+                new THREE.MeshStandardMaterial({ color: 0x006a4e, roughness: 0.6 })
+            );
+            body.position.y = 1.05;
+            group.add(body);
+
+            const cab = new THREE.Mesh(
+                new THREE.BoxGeometry(1.95, 1.15, 1.3),
+                new THREE.MeshStandardMaterial({ color: 0xf42a41, roughness: 0.5 })
+            );
+            cab.position.set(0, 0.9, -2.5);
+            group.add(cab);
+
+            const fighter = createMuktiBahiniFigure();
+            fighter.position.set(0, 1.78, 0.4);
+            group.add(fighter);
+
+            [[-1.05, 0.42, -1.8], [1.05, 0.42, -1.8], [-1.05, 0.42, 1.5], [1.05, 0.42, 1.5]].forEach(([x, y, z]) => {
+                const w = new THREE.Mesh(wheelGeo, wheelMat);
+                w.position.set(x, y, z);
+                group.add(w);
+            });
+
+            group.userData = {
+                type: 'bd_truck',
+                halfW: 1.08,
+                halfL: 2.6,
+                speedOffset: 16,
+                nearMissed: false,
+                riders: [fighter]
+            };
+        } else if (type === 'bus') {
+            const busBody = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 1.95, 5.4),
+                new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 })
+            );
+            busBody.position.y = 1.3;
+            group.add(busBody);
+
+            const greenTrim = new THREE.Mesh(
+                new THREE.BoxGeometry(2.24, 0.4, 5.44),
+                new THREE.MeshStandardMaterial({ color: 0x15803d })
+            );
+            greenTrim.position.y = 0.85;
+            group.add(greenTrim);
+
+            group.userData = {
+                type: 'bus',
+                halfW: 1.12,
+                halfL: 2.75,
+                speedOffset: 14,
+                nearMissed: false,
+                riders: []
+            };
+        } else {
+            const cngBody = new THREE.Mesh(
+                new THREE.BoxGeometry(1.55, 1.25, 2.7),
+                new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 })
+            );
+            cngBody.position.y = 0.92;
+            group.add(cngBody);
+
+            const hood = new THREE.Mesh(
+                new THREE.BoxGeometry(1.58, 0.24, 2.74),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+            );
+            hood.position.y = 1.56;
+            group.add(hood);
+
+            group.userData = {
+                type: 'cng',
+                halfW: 0.85,
+                halfL: 1.4,
+                speedOffset: 20,
+                nearMissed: false,
+                riders: []
+            };
+        }
+
+        return group;
+    }
+
+    function spawnTraffic() {
+        const laneIdx = Math.floor(Math.random() * LANES.length);
+        const laneX = LANES[laneIdx];
+        for (const t of trafficList) {
+            if (Math.abs(t.position.x - laneX) < 0.8 && t.position.z < -135) {
+                return;
+            }
+        }
+        const roll = Math.random();
+        let type = 'cng';
+        if (roll < 0.34) type = 'military_target';
+        else if (roll < 0.58) type = 'bd_truck';
+        else if (roll < 0.8) type = 'bus';
+
+        const mesh = createTrafficVehicle(type);
+        mesh.position.set(laneX, 0, -175);
+        scene.add(mesh);
+        trafficList.push(mesh);
+    }
+
+    function spawnPickup() {
+        const laneX = LANES[Math.floor(Math.random() * LANES.length)];
+        const roll = Math.random();
+        let kind = 'coin';
+        let mesh;
+
+        if (roll < 0.62) {
+            kind = 'coin';
+            mesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.62, 0.62, 0.18, 18),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.45, metalness: 0.7 })
+            );
+            mesh.rotation.x = Math.PI / 2;
+        } else if (roll < 0.82) {
+            kind = 'ammo';
+            mesh = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.65, 0),
+                new THREE.MeshStandardMaterial({ color: 0xf42a41, emissive: 0x10b981, emissiveIntensity: 0.6 })
+            );
+        } else {
+            kind = 'shield';
+            mesh = new THREE.Mesh(
+                new THREE.IcosahedronGeometry(0.68, 1),
+                new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, wireframe: true })
+            );
+        }
+
+        mesh.position.set(laneX, 1.15, -175);
+        mesh.userData = { kind };
+        scene.add(mesh);
+        pickupList.push(mesh);
+    }
+
+    // --- Bijoy Blaster Firing ---
+    function fireBlaster() {
+        if (state !== 'PLAYING') return;
+        if (blasterAmmo <= 0) {
+            showToast('⚡ অ্যামো রিচার্জ হচ্ছে!', '#facc15');
+            return;
+        }
+        blasterAmmo--;
+        updateAmmoHUD();
+        sfx.playFire();
+
+        [-0.45, 0.45].forEach((offsetX, idx) => {
+            const bolt = new THREE.Mesh(
+                new THREE.BoxGeometry(0.22, 0.22, 2.2),
+                new THREE.MeshBasicMaterial({ color: idx === 0 ? 0xf42a41 : 0x22c55e })
+            );
+            bolt.position.set(playerGroup.position.x + offsetX, 0.85, playerGroup.position.z - 2.3);
+            scene.add(bolt);
+            projectileList.push(bolt);
+        });
+    }
+
+    function spawnExplosion(pos, isMega = false) {
+        const count = isMega ? 34 : 18;
+        const colors = [0xf42a41, 0x22c55e, 0xfacc15, 0xff9933];
+        for (let i = 0; i < count; i++) {
+            const p = new THREE.Mesh(
+                new THREE.BoxGeometry(0.32, 0.32, 0.32),
+                new THREE.MeshBasicMaterial({ color: colors[i % colors.length] })
+            );
+            p.position.copy(pos);
+            p.position.y += 0.9;
+            p.userData = {
+                vx: (Math.random() - 0.5) * (isMega ? 24 : 15),
+                vy: Math.random() * (isMega ? 15 : 10) + 3,
+                vz: (Math.random() - 0.5) * 16,
+                life: 0.75
+            };
+            scene.add(p);
+            particleList.push(p);
+        }
+    }
+
+    // --- HUD & UI References ---
+    const hudScore = document.getElementById('hud-score');
+    const hudCoins = document.getElementById('hud-coins');
+    const hudCombo = document.getElementById('hud-combo');
+    const hudRankPill = document.getElementById('hud-rank-pill');
+    const nitroFill = document.getElementById('nitro-fill');
+    const ammoPips = document.querySelectorAll('.ammo-pip');
+    const toastBanner = document.getElementById('toast-banner');
+    const startOverlay = document.getElementById('start-overlay');
+    const gameoverOverlay = document.getElementById('gameover-overlay');
+    const leaderboardOverlay = document.getElementById('leaderboard-overlay');
+    const garageGrid = document.getElementById('garage-grid');
+    const playerNameInput = document.getElementById('player-name-input');
+
+    let toastTimeout = null;
+    function showToast(text, color = '#fde047') {
+        if (!toastBanner) return;
+        toastBanner.textContent = text;
+        toastBanner.style.color = color;
+        toastBanner.style.opacity = '1';
+        toastBanner.style.transform = 'translateX(-50%) scale(1.06)';
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            toastBanner.style.opacity = '0';
+            toastBanner.style.transform = 'translateX(-50%) scale(0.95)';
+        }, 1250);
+    }
+
+    function updateAmmoHUD() {
+        ammoPips.forEach((pip, idx) => {
+            if (idx < blasterAmmo) pip.classList.add('ready');
+            else pip.classList.remove('ready');
+        });
+    }
+
+    function renderGarage() {
+        if (!garageGrid) return;
+        garageGrid.innerHTML = '';
+        CARS.forEach((car) => {
+            const unlocked = saveData.unlockedCars.includes(car.id);
+            const selected = saveData.selectedCar === car.id;
+            const card = document.createElement('div');
+            card.className = 'car-card' + (selected ? ' active' : '');
+            card.innerHTML = `
+                <div class="car-dot" style="background:${car.glowColor}; box-shadow:0 0 12px ${car.glowColor};"></div>
+                <div class="car-name">${car.name}</div>
+                <div class="car-meta">${selected ? '✅ নির্বাচিত' : unlocked ? 'ড্রাইভ করুন' : `🪙 ${car.cost}`}</div>
+            `;
+            card.addEventListener('click', () => {
+                sfx.init();
+                if (unlocked) {
+                    saveData.selectedCar = car.id;
+                    persistSaveData();
+                    buildPlayerCar(car);
+                    renderGarage();
+                } else if (saveData.totalCoins >= car.cost) {
+                    saveData.totalCoins -= car.cost;
+                    saveData.unlockedCars.push(car.id);
+                    saveData.selectedCar = car.id;
+                    persistSaveData();
+                    hudCoins.textContent = saveData.totalCoins;
+                    buildPlayerCar(car);
+                    renderGarage();
+                    sfx.playVictoryFanfare();
+                } else {
+                    showToast('🪙 আরও কয়েন সংগ্রহ করুন!', '#fca5a5');
+                }
+            });
+            garageGrid.appendChild(card);
+        });
+    }
+
+    // --- Input Handling ---
+    const keys = { nitro: false, brake: false };
+
+    function moveLeft() {
+        if (state === 'PLAYING' && playerLaneIndex > 0) {
+            playerLaneIndex--;
+        }
+    }
+    function moveRight() {
+        if (state === 'PLAYING' && playerLaneIndex < LANES.length - 1) {
+            playerLaneIndex++;
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (document.activeElement === playerNameInput) return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a') moveLeft();
+        if (k === 'arrowright' || k === 'd') moveRight();
+        if (k === 'arrowup' || k === 'w' || k === ' ') keys.nitro = true;
+        if (k === 'arrowdown' || k === 's') keys.brake = true;
+        if (k === 'f' || k === 'enter' || k === 'j') fireBlaster();
+    });
+
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w' || k === ' ') keys.nitro = false;
+        if (k === 'arrowdown' || k === 's') keys.brake = false;
+    });
+
+    window.addEventListener('blur', () => {
+        keys.nitro = false;
+        keys.brake = false;
+    });
+
+    const btnLeft = document.getElementById('btn-left');
+    const btnRight = document.getElementById('btn-right');
+    const btnNitro = document.getElementById('btn-nitro');
+    const btnFire = document.getElementById('btn-fire');
+
+    if (btnLeft) {
+        btnLeft.addEventListener('pointerdown', (e) => { e.preventDefault(); moveLeft(); });
+    }
+    if (btnRight) {
+        btnRight.addEventListener('pointerdown', (e) => { e.preventDefault(); moveRight(); });
+    }
+    if (btnNitro) {
+        btnNitro.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.nitro = true; });
+        btnNitro.addEventListener('pointerup', () => { keys.nitro = false; });
+        btnNitro.addEventListener('pointerleave', () => { keys.nitro = false; });
+    }
+    if (btnFire) {
+        btnFire.addEventListener('pointerdown', (e) => { e.preventDefault(); fireBlaster(); });
+    }
+
+    // Touch Swipe on Canvas
+    let touchStartX = 0;
+    let touchStartY = 0;
+    renderer.domElement.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchend', (e) => {
+        if (state !== 'PLAYING' || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) moveLeft();
+            else moveRight();
+        } else if (dy < -32) {
+            fireBlaster();
+        }
+    }, { passive: true });
+
+    const soundBtn = document.getElementById('sound-btn');
+    if (soundBtn) {
+        soundBtn.addEventListener('click', () => {
+            sfx.init();
+            const muted = sfx.toggleMute();
+            soundBtn.textContent = muted ? '🔇' : '🔊';
+        });
+    }
+
+    const openLbBtn = document.getElementById('open-lb-btn');
+    const menuLbBtn = document.getElementById('menu-lb-btn');
+    const goLbBtn = document.getElementById('go-lb-btn');
+    const closeLbBtn = document.getElementById('close-lb-btn');
+
+    [openLbBtn, menuLbBtn, goLbBtn].forEach((btn) => {
+        if (btn) {
+            btn.addEventListener('click', () => {
+                renderLeaderboardUI();
+                leaderboardOverlay.classList.remove('hidden');
+            });
+        }
+    });
+    if (closeLbBtn) {
+        closeLbBtn.addEventListener('click', () => {
+            leaderboardOverlay.classList.add('hidden');
+        });
+    }
+
+    // --- Race Lifecycle ---
+    function clearEntities() {
+        trafficList.forEach((m) => scene.remove(m));
+        trafficList.length = 0;
+        pickupList.forEach((m) => scene.remove(m));
+        pickupList.length = 0;
+        projectileList.forEach((m) => scene.remove(m));
+        projectileList.length = 0;
+        particleList.forEach((m) => scene.remove(m));
+        particleList.length = 0;
+    }
+
+    function startRace() {
+        sfx.init();
+        if (playerNameInput) {
+            saveData.playerName = playerNameInput.value.trim().slice(0, 20);
+            persistSaveData();
+        }
+        clearEntities();
+        state = 'PLAYING';
+        score = 0;
+        runCoins = 0;
+        combo = 1;
+        comboTimer = 0;
+        nitroEnergy = 100;
+        shieldTimer = 0;
+        blasterAmmo = MAX_AMMO;
+        ammoRechargeTimer = 0;
+        baseSpeed = 48;
+        currentSpeed = 48;
+        playerLaneIndex = 1;
+        playerX = LANES[1];
+        keys.nitro = false;
+        keys.brake = false;
+
+        const spec = CARS.find((c) => c.id === saveData.selectedCar) || CARS[0];
+        buildPlayerCar(spec);
+        updateAmmoHUD();
+
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        leaderboardOverlay.classList.add('hidden');
+        sfx.playVictoryFanfare();
+    }
+
+    async function handleGameOver() {
+        state = 'GAMEOVER';
+        keys.nitro = false;
+        keys.brake = false;
+        sfx.playCrash();
+        screenShake = 0.65;
+        spawnExplosion(playerGroup.position, true);
+
+        const finalPts = Math.floor(score);
+        const isPersonalBest = finalPts > saveData.highScore;
+        if (isPersonalBest) {
+            saveData.highScore = finalPts;
+        }
+        saveData.totalCoins += runCoins;
+        persistSaveData();
+
+        const brokeWorldRecord = await submitLeaderboardScore(finalPts);
+        const rankObj = getPatrioticRank(finalPts);
+
+        document.getElementById('go-score').textContent = finalPts.toLocaleString();
+        document.getElementById('go-best').textContent = saveData.highScore.toLocaleString();
+        document.getElementById('go-coins').textContent = `+${runCoins}`;
+        document.getElementById('go-rank-title').textContent = rankObj.title;
+        document.getElementById('go-rank-sub').textContent = rankObj.badge;
+
+        const newRecordEl = document.getElementById('go-new-record');
+        if (brokeWorldRecord) {
+            newRecordEl.textContent = '👑 অভিনন্দন! আপনি লিডারবোর্ডের #1 সর্বোচ্চ স্কোর ভেঙেছেন!';
+            newRecordEl.classList.remove('hidden');
+        } else if (isPersonalBest) {
+            newRecordEl.textContent = '🏆 নতুন ব্যক্তিগত সর্বোচ্চ স্কোর!';
+            newRecordEl.classList.remove('hidden');
+        } else {
+            newRecordEl.classList.add('hidden');
+        }
+
+        gameoverOverlay.classList.remove('hidden');
+    }
+
+    // --- Simulation Loop ---
+    function updateSimulation(dt, elapsed) {
+        if (playerRider && playerRider.userData.flagMesh) {
+            playerRider.userData.flagMesh.rotation.y = Math.sin(elapsed * 9) * 0.28;
+        }
+
+        if (state !== 'PLAYING') {
+            const cruiseSpeed = 22;
+            roadSegments.forEach((seg) => {
+                seg.position.z += cruiseSpeed * dt;
+                if (seg.position.z > 24) seg.position.z -= NUM_SEGMENTS * SEGMENT_LEN;
+            });
+            playerWheels.forEach((w) => { w.rotation.x -= cruiseSpeed * dt * 0.5; });
+            return;
+        }
+
+        const spec = CARS.find((c) => c.id === saveData.selectedCar) || CARS[0];
+        baseSpeed = Math.min(104, (48 + score * 0.0018) * spec.topSpeedMult);
+
+        const isBoosting = keys.nitro && nitroEnergy > 2;
+        if (isBoosting) {
+            nitroEnergy = Math.max(0, nitroEnergy - 36 * dt);
+            currentSpeed = THREE.MathUtils.lerp(currentSpeed, baseSpeed * 1.48, dt * 6);
+            camera.fov = THREE.MathUtils.lerp(camera.fov, 74, dt * 6);
+        } else {
+            nitroEnergy = Math.min(100, nitroEnergy + 9 * dt);
+            const targetSpd = keys.brake ? baseSpeed * 0.65 : baseSpeed;
+            currentSpeed = THREE.MathUtils.lerp(currentSpeed, targetSpd, dt * 5);
+            camera.fov = THREE.MathUtils.lerp(camera.fov, 62, dt * 6);
+        }
+        camera.updateProjectionMatrix();
+
+        if (playerLeftFlame && playerRightFlame) {
+            playerLeftFlame.visible = isBoosting;
+            playerRightFlame.visible = isBoosting;
+            if (isBoosting) {
+                const flick = 0.85 + Math.random() * 0.5;
+                playerLeftFlame.scale.set(1, 1, flick);
+                playerRightFlame.scale.set(1, 1, flick);
+            }
+        }
+
+        if (blasterAmmo < MAX_AMMO) {
+            ammoRechargeTimer += dt;
+            if (ammoRechargeTimer >= 2.1) {
+                ammoRechargeTimer = 0;
+                blasterAmmo++;
+                updateAmmoHUD();
+            }
+        }
+
+        if (shieldTimer > 0) {
+            shieldTimer -= dt;
+            if (playerShieldMesh) {
+                playerShieldMesh.visible = true;
+                playerShieldMesh.rotation.y += dt * 2.5;
+            }
+        } else if (playerShieldMesh) {
+            playerShieldMesh.visible = false;
+        }
+
+        if (combo > 1) {
+            comboTimer -= dt;
+            if (comboTimer <= 0) combo = 1;
+        }
+
+        const targetX = LANES[playerLaneIndex];
+        const prevX = playerX;
+        playerX = THREE.MathUtils.lerp(playerX, targetX, Math.min(1, dt * 13 * spec.handling));
+        playerGroup.position.x = playerX;
+        playerGroup.rotation.z = (prevX - playerX) * 0.35;
+
+        playerWheels.forEach((w) => { w.rotation.x -= currentSpeed * dt * 0.55; });
+
+        roadSegments.forEach((seg) => {
+            seg.position.z += currentSpeed * dt;
+            if (seg.position.z > 24) {
+                seg.position.z -= NUM_SEGMENTS * SEGMENT_LEN;
+            }
+        });
+
+        // Tougher distance score curve so skill/combos are needed for top ranks
+        score += currentSpeed * dt * 0.65 * (isBoosting ? 1.25 : 1);
+        hudScore.textContent = Math.floor(score).toLocaleString();
+        hudCoins.textContent = saveData.totalCoins + runCoins;
+        hudCombo.textContent = `x${combo}`;
+        nitroFill.style.width = `${nitroEnergy}%`;
+        hudRankPill.textContent = getPatrioticRank(Math.floor(score)).title;
+
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+            spawnTraffic();
+            spawnTimer = Math.max(0.46, 1.32 - baseSpeed * 0.0085);
+        }
+
+        pickupTimer -= dt;
+        if (pickupTimer <= 0) {
+            spawnPickup();
+            pickupTimer = 1.25;
+        }
+
+        // Update Projectiles
+        for (let i = projectileList.length - 1; i >= 0; i--) {
+            const bolt = projectileList[i];
+            bolt.position.z -= 135 * dt;
+            let hitSomething = false;
+
+            for (let j = trafficList.length - 1; j >= 0; j--) {
+                const tv = trafficList[j];
+                const dx = Math.abs(bolt.position.x - tv.position.x);
+                const dz = Math.abs(bolt.position.z - tv.position.z);
+                if (dx < tv.userData.halfW + 0.45 && dz < tv.userData.halfL + 1.2) {
+                    const isMil = tv.userData.type === 'military_target';
+                    const ptsGain = (isMil ? 320 : 90) * combo;
+                    score += ptsGain;
+                    combo = Math.min(8, combo + 1);
+                    comboTimer = 3.0;
+                    sfx.playBlastHit();
+                    screenShake = isMil ? 0.45 : 0.25;
+                    spawnExplosion(tv.position, isMil);
+                    showToast(
+                        isMil ? `💥 মিলিটারি টার্গেট ধ্বংস! +${ptsGain}` : `🔥 ব্লাস্টার হিট! +${ptsGain}`,
+                        isMil ? '#fde047' : '#86efac'
+                    );
+                    scene.remove(tv);
+                    trafficList.splice(j, 1);
+                    hitSomething = true;
+                    break;
+                }
+            }
+
+            if (hitSomething || bolt.position.z < -185) {
+                scene.remove(bolt);
+                projectileList.splice(i, 1);
+            }
+        }
+
+        // Update Traffic
+        for (let i = trafficList.length - 1; i >= 0; i--) {
+            const tv = trafficList[i];
+            tv.position.z += (currentSpeed - tv.userData.speedOffset) * dt;
+
+            if (tv.userData.riders) {
+                tv.userData.riders.forEach((r) => {
+                    if (r.userData && r.userData.flagMesh) {
+                        r.userData.flagMesh.rotation.y = Math.sin(elapsed * 8 + i) * 0.3;
+                    }
+                });
+            }
+
+            const dx = Math.abs(playerGroup.position.x - tv.position.x);
+            const dz = Math.abs(playerGroup.position.z - tv.position.z);
+
+            if (!tv.userData.nearMissed && tv.position.z > 2.2 && dx < tv.userData.halfW + 1.75) {
+                tv.userData.nearMissed = true;
+                const bonus = 60 * combo;
+                score += bonus;
+                combo = Math.min(8, combo + 1);
+                comboTimer = 3.0;
+                nitroEnergy = Math.min(100, nitroEnergy + 12);
+                sfx.playNearMiss();
+                showToast(`⚡ দারুণ ওভারটেক! +${bonus} (x${combo})`, '#fde047');
+            }
+
+            if (dx < tv.userData.halfW + 0.72 && dz < tv.userData.halfL + 1.75) {
+                if (shieldTimer > 0) {
+                    shieldTimer = 0;
+                    sfx.playBlastHit();
+                    screenShake = 0.4;
+                    spawnExplosion(tv.position, true);
+                    showToast('🛡️ সুরক্ষা কবচে গাড়ি চূর্ণ!', '#38bdf8');
+                    scene.remove(tv);
+                    trafficList.splice(i, 1);
+                    continue;
+                } else {
+                    handleGameOver();
+                    return;
+                }
+            }
+
+            if (tv.position.z > 22) {
+                scene.remove(tv);
+                trafficList.splice(i, 1);
+            }
+        }
+
+        // Update Pickups
+        for (let i = pickupList.length - 1; i >= 0; i--) {
+            const pk = pickupList[i];
+            pk.position.z += currentSpeed * dt;
+            pk.rotation.y += dt * 3.2;
+
+            const dx = Math.abs(playerGroup.position.x - pk.position.x);
+            const dz = Math.abs(playerGroup.position.z - pk.position.z);
+
+            if (dx < 1.35 && dz < 2.1) {
+                if (pk.userData.kind === 'coin') {
+                    runCoins += 10;
+                    score += 50 * combo;
+                    sfx.playCoin();
+                    showToast(`🪙 +10 কয়েন! (+${50 * combo})`, '#fde047');
+                } else if (pk.userData.kind === 'ammo') {
+                    blasterAmmo = MAX_AMMO;
+                    updateAmmoHUD();
+                    sfx.playShield();
+                    showToast('🔥 বিজয় ব্লাস্টার ফুল রিচার্জ!', '#f87171');
+                } else {
+                    shieldTimer = 8.0;
+                    sfx.playShield();
+                    showToast('🛡️ সুরক্ষা কবচ সক্রিয়!', '#38bdf8');
+                }
+                scene.remove(pk);
+                pickupList.splice(i, 1);
+                continue;
+            }
+
+            if (pk.position.z > 20) {
+                scene.remove(pk);
+                pickupList.splice(i, 1);
+            }
+        }
+
+        // Update Particles
+        for (let i = particleList.length - 1; i >= 0; i--) {
+            const p = particleList[i];
+            p.userData.life -= dt;
+            p.position.x += p.userData.vx * dt;
+            p.position.y += p.userData.vy * dt;
+            p.position.z += p.userData.vz * dt;
+            p.userData.vy -= 26 * dt;
+            p.scale.setScalar(Math.max(0.01, p.userData.life));
+            if (p.userData.life <= 0) {
+                scene.remove(p);
+                particleList.splice(i, 1);
+            }
+        }
+
+        // Camera Follow & Shake
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerGroup.position.x * 0.55, dt * 6);
+        camera.position.y = 4.4;
+        if (screenShake > 0) {
+            screenShake = Math.max(0, screenShake - dt * 1.8);
+            camera.position.x += (Math.random() - 0.5) * screenShake;
+            camera.position.y += (Math.random() - 0.5) * screenShake;
+        }
+    }
+
+    let prevTimestamp = performance.now();
+    function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - prevTimestamp) / 1000);
+        prevTimestamp = now;
+        updateSimulation(dt, now * 0.001);
+        renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const startBtn = document.getElementById('start-btn');
+    const restartBtn = document.getElementById('restart-btn');
+    if (startBtn) startBtn.addEventListener('click', startRace);
+    if (restartBtn) restartBtn.addEventListener('click', startRace);
+
+    if (playerNameInput && saveData.playerName) {
+        playerNameInput.value = saveData.playerName;
+    }
+
+    const initialSpec = CARS.find((c) => c.id === saveData.selectedCar) || CARS[0];
+    buildPlayerCar(initialSpec);
+    renderGarage();
+    renderLeaderboardUI();
+    hudCoins.textContent = saveData.totalCoins;
+    updateAmmoHUD();
+    prevTimestamp = performance.now();
+    requestAnimationFrame(animate);
+    initCloudLeaderboard();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runBijoyRideGame);
+} else {
+    runBijoyRideGame();
+}
+window.addEventListener('load', runBijoyRideGame);
+</script>
+</body>
+</html>
